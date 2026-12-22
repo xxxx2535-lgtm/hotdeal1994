@@ -82,6 +82,13 @@ footer b{color:#4a5060}
 .cat:active{transform:scale(.97)}
 .cat.on{background:var(--ink);color:#fff;border-color:var(--ink)}
 .cat-tag{position:absolute;left:9px;bottom:9px;font-size:10.5px;font-weight:800;color:#fff;background:rgba(20,22,26,.62);padding:3px 7px;border-radius:7px;backdrop-filter:blur(4px)}
+/* share */
+.share-row{display:flex;gap:8px;margin-top:12px}
+.share-btn{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;font-family:inherit;font-size:15px;font-weight:900;letter-spacing:-.2px;color:#3a2f00;background:var(--kakao);border:none;border-radius:16px;padding:14px 12px;cursor:pointer;box-shadow:0 6px 16px rgba(254,229,0,.32)}
+.share-btn:active{transform:scale(.99)}
+.share-btn.ghost{flex:0 0 auto;background:#fff;color:var(--sub);border:1px solid var(--line);font-size:13px;padding:14px 16px;box-shadow:none}
+.toast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,20px);background:rgba(20,22,26,.88);color:#fff;font-size:13px;font-weight:700;padding:11px 16px;border-radius:999px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:99;white-space:nowrap;max-width:90vw}
+.toast.show{opacity:1;transform:translate(-50%,0)}
 footer a{color:#5a6172;text-decoration:underline;text-underline-offset:2px}
 @media(min-width:640px){.wrap{max-width:760px}.grid{grid-template-columns:repeat(3,1fr)}.hero h1{font-size:34px}}
 </style>
@@ -101,6 +108,11 @@ const CAT_ORDER = ["식품","생활용품","뷰티","홈·가전","패션·잡�
 let curCat = "전체";
 function cats(){const has=new Set(DEALS.map(d=>d.cat||"기타"));return CAT_ORDER.filter(c=>has.has(c));}
 function footer(main){return `<footer><b>김너굴 핫딜</b> · ${main}<br>쿠팡파트너스 활동으로 수수료를 받습니다. 가격은 품절·옵션·쿠폰에 따라 달라질 수 있으니 구매 전에 꼭 확인해 주세요.<br><a href="${THREADS}" target="_blank" rel="noopener">Threads @dayul_1219</a> · <a href="${TISTORY}" target="_blank" rel="noopener">티스토리 핫딜</a></footer>`;}
+function toast(msg){let t=document.getElementById("toast");if(!t){t=document.createElement("div");t.id="toast";t.className="toast";document.body.appendChild(t);}t.textContent=msg;t.classList.add("show");clearTimeout(window.__toastT);window.__toastT=setTimeout(()=>t.classList.remove("show"),2200);}
+function copyLink(url,okMsg){const done=()=>toast(okMsg||"링크를 복사했어요. 카톡방에 붙여넣기 해 주세요!");if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(url).then(done).catch(()=>fallbackCopy(url,done));}else{fallbackCopy(url,done);}}
+function fallbackCopy(url,done){const ta=document.createElement("textarea");ta.value=url;ta.style.position="fixed";ta.style.opacity="0";document.body.appendChild(ta);ta.select();try{document.execCommand("copy");done();}catch(e){}document.body.removeChild(ta);}
+function shareLink(data){const url=data.url;if(navigator.share){navigator.share(data).catch(e=>{if(e&&e.name!=="AbortError")copyLink(url);});}else{copyLink(url);}}
+function shareSite(){shareLink({title:"김너굴 핫딜 — 오늘의 핫딜 모음",text:"오늘의 쿠팡 핫딜 모음 🔥",url:location.origin+BASE+"/"});}
 function renderList(){
   document.title = "김너굴 핫딜 — 오늘의 핫딜 모음";
   const maxdisc = Math.max(0, ...DEALS.map(d=>d.discount||0));
@@ -113,8 +125,10 @@ function renderList(){
   <div class="cats">${["전체",...cats()].map(c=>`<button class="cat${c===curCat?" on":""}" data-cat="${esc(c)}">${esc(c)}</button>`).join("")}</div>
   <main class="grid">${list.map(card).join("")}</main>
   <a class="kakao" href="${OPENCHAT}" target="_blank" rel="noopener"><div><b>💬 김너굴 핫딜방 (카톡 오픈채팅)</b><span>새 핫딜이 올라오면 제일 먼저 받아요</span></div><span class="go">입장 →</span></a>
+  <div class="share-row"><button class="share-btn" id="shareSiteBtn">📤 이 사이트 링크 공유하기</button></div>
   ${footer("매일 아침 쿠팡 핫딜을 골라 소개해요.")}`;
   document.querySelectorAll(".cat").forEach(b=>b.addEventListener("click",()=>{curCat=b.dataset.cat;renderList();}));
+  document.getElementById("shareSiteBtn").addEventListener("click",shareSite);
 }
 function renderDetail(d){
   document.title = `${d.title} — ${d.priceText}${d.discount?` (${d.discount}% 할인)`:""}`.slice(0,80);
@@ -131,12 +145,16 @@ function renderDetail(d){
     <div class="pricebox">${d.discount?`<span class="pct">${d.discount}%</span>`:""}<span class="price">${d.priceText}</span>${d.origText?`<span class="orig">${d.origText}</span>`:""}${d.saveText?`<div class="save">${d.saveText}</div>`:""}</div>
     ${d.hook?`<p class="hook">${esc(d.hook)}</p>`:""}
     <a class="cta" href="${esc(d.coupang)}" target="_blank" rel="sponsored nofollow noopener">쿠팡에서 이 가격 확인하기 →<small>지금도 할인 중인지 바로 확인해 보세요</small></a>
+    <div class="share-row"><button class="share-btn" id="shareDealBtn">📤 이 핫딜 링크 공유하기</button><button class="share-btn ghost" id="copyDealBtn">복사</button></div>
     <div class="fine">쿠팡파트너스 활동으로 수수료를 받습니다.<br>표시 가격은 쿠팡 파트너스에 표시된 카드 할인·쿠폰 적용 기준가이며, 품절되거나 가격이 바뀔 수 있어요. 구매 전 링크에서 꼭 확인해 주세요.</div>
   </article>
   <div class="section-head"><h2>이런 핫딜은 어때요?</h2><span>다른 특가 보기</span></div>
   <main class="grid">${picks.map(card).join("")}</main>
   <a class="kakao" href="${OPENCHAT}" target="_blank" rel="noopener"><div><b>💬 김너굴 핫딜방 (카톡 오픈채팅)</b><span>새 핫딜이 올라오면 제일 먼저 받아요</span></div><span class="go">입장 →</span></a>
   ${footer(`<a href="${BASE}/">오늘의 핫딜 전체보기</a>`)}`;
+  const dealUrl = location.origin + BASE + "/r/" + d.id + "/";
+  document.getElementById("shareDealBtn").addEventListener("click",()=>shareLink({title:d.title+" — "+d.priceText, text:(d.discount?d.discount+"% 할인 ":"")+d.priceText+" 쿠팡 핫딜 🔥", url:dealUrl}));
+  document.getElementById("copyDealBtn").addEventListener("click",()=>copyLink(dealUrl));
 }
 function route(){
   const m = location.pathname.match(/\/r\/([a-z0-9]+)\/?$/i);
