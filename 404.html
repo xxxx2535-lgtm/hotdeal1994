@@ -158,7 +158,7 @@ function loadViews(list){
     if(i>=ids.length){window.__viewsDone=true;renderBest();return;}
     const id=ids[i++];
     getViews(id).then(v=>{if(v!=null){viewState[id]=v;paintViews(id);if(i%5===0)renderBest();}});
-    setTimeout(step,300);
+    setTimeout(step,450);
   })();
 }
 function renderList(){
