@@ -103,7 +103,7 @@ const THREADS = "https://www.threads.net/@dayul_1219";
 const TISTORY = "https://hotdeal1994.tistory.com";
 function esc(s){return String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function header(){return `<header class="top"><a class="logo" href="${BASE}/"><span class="mark">🔥</span>김너굴 <b>핫딜</b></a><a class="chat-pill" href="${OPENCHAT}" target="_blank" rel="noopener">💬 핫딜방 입장</a></header>`;}
-function card(d){const hot=(d.discount>=50);return `<a class="card" href="${BASE}/r/${d.id}/"><div class="thumb"><img src="${d.img}" alt="${esc(d.title)}">${d.discount?`<span class="badge${hot?" hot":""}">${d.discount}% 할인</span>`:""}<span class="coupang-tag">쿠팡</span>${d.cat?`<span class="cat-tag">${esc(d.cat)}</span>`:""}</div><div class="body"><div class="name">${esc(d.title)}</div><div class="price-row">${d.discount?`<span class="pct">${d.discount}%</span>`:""}<span class="price">${d.priceText}</span>${d.origText?`<span class="orig">${d.origText}</span>`:""}</div></div></a>`;}
+function card(d){const hot=(d.discount>=50);return `<a class="card" href="${BASE}/?deal=${d.id}"><div class="thumb"><img src="${d.img}" alt="${esc(d.title)}">${d.discount?`<span class="badge${hot?" hot":""}">${d.discount}% 할인</span>`:""}<span class="coupang-tag">쿠팡</span>${d.cat?`<span class="cat-tag">${esc(d.cat)}</span>`:""}</div><div class="body"><div class="name">${esc(d.title)}</div><div class="price-row">${d.discount?`<span class="pct">${d.discount}%</span>`:""}<span class="price">${d.priceText}</span>${d.origText?`<span class="orig">${d.origText}</span>`:""}</div></div></a>`;}
 const CAT_ORDER = ["식품","생활용품","뷰티","홈·가전","패션·잡화","기타"];
 let curCat = "전체";
 function cats(){const has=new Set(DEALS.map(d=>d.cat||"기타"));return CAT_ORDER.filter(c=>has.has(c));}
@@ -112,6 +112,13 @@ function toast(msg){let t=document.getElementById("toast");if(!t){t=document.cre
 function copyLink(url,okMsg){const done=()=>toast(okMsg||"링크를 복사했어요. 카톡방에 붙여넣기 해 주세요!");if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(url).then(done).catch(()=>fallbackCopy(url,done));}else{fallbackCopy(url,done);}}
 function fallbackCopy(url,done){const ta=document.createElement("textarea");ta.value=url;ta.style.position="fixed";ta.style.opacity="0";document.body.appendChild(ta);ta.select();try{document.execCommand("copy");done();}catch(e){}document.body.removeChild(ta);}
 function shareLink(data){const url=data.url;if(navigator.share){navigator.share(data).catch(e=>{if(e&&e.name!=="AbortError")copyLink(url);});}else{copyLink(url);}}
+const HEAT=[[70,"초대박 🚨🚨🚨🚨"],[50,"대박 🚨🚨🚨"],[30,"인기 🚨🚨"],[0,"특가 🚨"]];
+function heat(d){const v=d.discount||0;for(const r of HEAT){if(v>=r[0])return r[1];}return "";}
+function shareText(d,url){
+  const L=["쿠팡파트너스 활동으로 수수료를 받습니다","",`✅ ${d.title}`,`↳ ${d.discount?heat(d)+" ":""}${d.priceText}`,url,"","✔ 카드 할인·쿠폰 적용 기준가입니다.","✔ 인기 딜은 빠르게 품절되거나 가격이 올라갈 수 있어요!"];
+  if(d.origText&&d.priceText)L.push("",`✅ 정가 ${d.origText} → ${d.priceText}`);
+  return L.join("\n");
+}
 function shareSite(){shareLink({title:"김너굴 핫딜 — 오늘의 핫딜 모음",text:"오늘의 쿠팡 핫딜 모음 🔥",url:location.origin+BASE+"/"});}
 function renderList(){
   document.title = "김너굴 핫딜 — 오늘의 핫딜 모음";
@@ -153,12 +160,15 @@ function renderDetail(d){
   <a class="kakao" href="${OPENCHAT}" target="_blank" rel="noopener"><div><b>💬 김너굴 핫딜방 (카톡 오픈채팅)</b><span>새 핫딜이 올라오면 제일 먼저 받아요</span></div><span class="go">입장 →</span></a>
   ${footer(`<a href="${BASE}/">오늘의 핫딜 전체보기</a>`)}`;
   const dealUrl = location.origin + BASE + "/r/" + d.id + "/";
-  document.getElementById("shareDealBtn").addEventListener("click",()=>shareLink({title:d.title+" — "+d.priceText, text:(d.discount?d.discount+"% 할인 ":"")+d.priceText+" 쿠팡 핫딜 🔥", url:dealUrl}));
-  document.getElementById("copyDealBtn").addEventListener("click",()=>copyLink(dealUrl));
+  try{if(location.search.indexOf("deal=")>=0){history.replaceState(null,"",BASE+"/r/"+d.id+"/");}}catch(e){}
+  document.getElementById("shareDealBtn").addEventListener("click",()=>{const t=shareText(d,dealUrl);if(navigator.share){navigator.share({title:d.title,text:t,url:dealUrl}).catch(e=>{if(e&&e.name!=="AbortError")copyLink(t);});}else{copyLink(t);}});
+  document.getElementById("copyDealBtn").addEventListener("click",()=>copyLink(shareText(d,dealUrl),"공유 문구를 복사했어요. 카톡방에 붙여넣기 해 주세요!"));
 }
 function route(){
   const m = location.pathname.match(/\/r\/([a-z0-9]+)\/?$/i);
-  if(m){const d=DEALS.find(x=>x.id===m[1]); if(d){renderDetail(d);window.scrollTo(0,0);return;} }
+  const q = new URLSearchParams(location.search).get("deal");
+  const id = m ? m[1] : q;
+  if(id){const d=DEALS.find(x=>x.id===id); if(d){renderDetail(d);window.scrollTo(0,0);return;} }
   renderList();
 }
 route();
