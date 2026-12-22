@@ -210,7 +210,18 @@ function renderDetail(d){
   paintViews(d.id);
   hitViews(d.id).then(v=>{if(v!=null){viewState[d.id]=v;paintViews(d.id);}});
 }
+function trackVisit(){
+  try{
+    const today=new Date(Date.now()+9*3600*1000).toISOString().slice(0,10);
+    const k="hd_visit_"+today;
+    if(localStorage.getItem(k))return;
+    localStorage.setItem(k,"1");
+    fetch(`${VIEWS_API}/hit/${VIEWS_NS}/visit-${today}`).catch(()=>{});
+    fetch(`${VIEWS_API}/hit/${VIEWS_NS}/visit-total`).catch(()=>{});
+  }catch(e){}
+}
 function route(){
+  trackVisit();
   const m = location.pathname.match(/\/r\/([a-z0-9]+)\/?$/i);
   const q = new URLSearchParams(location.search).get("deal");
   const id = m ? m[1] : q;
