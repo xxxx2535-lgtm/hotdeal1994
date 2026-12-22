@@ -115,7 +115,7 @@ function shareLink(data){const url=data.url;if(navigator.share){navigator.share(
 const HEAT=[[70,"초대박 🚨🚨🚨🚨"],[50,"대박 🚨🚨🚨"],[30,"인기 🚨🚨"],[0,"특가 🚨"]];
 function heat(d){const v=d.discount||0;for(const r of HEAT){if(v>=r[0])return r[1];}return "";}
 function shareText(d,url){
-  const L=["쿠팡파트너스 활동으로 수수료를 받습니다","",`✅ ${d.title}`,`↳ ${d.discount?heat(d)+" ":""}${d.priceText}`,url,"","✔ 카드 할인·쿠폰 적용 기준가입니다.","✔ 인기 딜은 빠르게 품절되거나 가격이 올라갈 수 있어요!"];
+  const L=["쿠팡파트너스 활동으로 수수료를 받습니다","",`✅ ${d.title}`,`↳ ${d.discount?heat(d)+" ":""}${d.priceText}`,"",url,"","✔ 카드 할인·쿠폰 적용 기준가입니다.","✔ 인기 딜은 빠르게 품절되거나 가격이 올라갈 수 있어요!"];
   if(d.origText&&d.priceText)L.push("",`✅ 정가 ${d.origText} → ${d.priceText}`);
   return L.join("\n");
 }
