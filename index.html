@@ -193,9 +193,67 @@ function loadViews(list){
 function pickCard(d){
   return `<section class="pick" id="pickCard" aria-label="방금 고른 상품"><div class="picktop"><div class="pimg"><img src="${d.img}" alt="${esc(d.title)}"></div><div class="pbody"><span class="pickbadge">방금 고른 이거!</span><div class="pname">${esc(d.title)}</div><div class="pprice">${d.discount?`<span class="pct">${d.discount}%</span>`:""}<span class="price">${d.priceText}</span>${d.origText&&d.origText!==d.priceText?`<span class="orig">${d.origText}</span>`:""}</div></div></div><a class="cta" href="${esc(d.coupang)}" target="_blank" rel="sponsored nofollow noopener">쿠팡에서 구매하기 →</a></section>`;
 }
+const SEARCH_SYN={
+  "물":["생수","탄산수","이온음료"],
+  "생수":["탄산수","이온음료"],
+  "음료":["생수","우유","주스","콜라","사이다","두유"],
+  "우유":["우유","두유","요거트","치즈"],
+  "유제품":["우유","두유","요거트","치즈"],
+  "야채":["당근","양배추","시금치","버섯","마늘","부추","깻잎","쪽파","양상추","루꼴라","숙주","알배기","청경채","무"],
+  "채소":["당근","양배추","시금치","버섯","마늘","부추","깻잎","쪽파","양상추","루꼴라","숙주","알배기","청경채","무"],
+  "과일":["사과","배","감귤","바나나","딸기","포도"],
+  "과자":["초코파이","다이제","빈츠","스틱","팝","쿠키","칩","젤리"],
+  "간식":["과자","떡","초코파이","다이제","빈츠","요거트"],
+  "떡":["바람떡"],
+  "면":["라면","우동","사발면","국수"],
+  "라면":["사발면","우동","국수"],
+  "밥":["쌀","누룽지","떡","두부"],
+  "쌀":["밥","누룽지"],
+  "두부":["두부"],
+  "양념":["참기름","드레싱","허니머스타드","알룰로스","생강","소스"],
+  "조미료":["참기름","드레싱","알룰로스","생강","소스"],
+  "단것":["알룰로스","초코파이","다이제","빈츠","요거트"],
+  "다이어트":["알룰로스","저당","저칼로리","그릭요거트"],
+  "치약":["치약","구강","칫솔"],
+  "세안":["세안","클렌징","폼"],
+  "클렌징":["클렌징","세안","폼"],
+  "화장품":["클렌징","세안","폼"],
+  "세제":["세제","세탁","섬유유연제","주방세제"],
+  "빨래":["세제","세탁","섬유유연제"],
+  "청소":["청소기","걸레","물걸레","패브릭"],
+  "가전":["TV","태블릿","청소기","스마트"],
+  "전자":["TV","태블릿","스마트","휴대폰"],
+  "tv":["TV","와이드뷰","삼탠바이미"],
+  "티비":["TV","와이드뷰","삼탠바이미"],
+  "폰":["휴대폰","케이스","맥세이프","태블릿"],
+  "휴대폰":["케이스","맥세이프"],
+  "차량":["차량용","컵홀더","헤드레스트"],
+  "자동차":["차량용","컵홀더","헤드레스트"],
+  "옷":["점퍼","푸퍼","패딩","양말","의류"],
+  "의류":["점퍼","푸퍼","패딩","양말"],
+  "겨울":["푸퍼","패딩","점퍼","양말","장갑","핫팩"],
+  "패딩":["푸퍼","점퍼"],
+  "수납":["행거","옷걸이","박스","정리"],
+  "정리":["행거","옷걸이","수납","컵홀더"],
+  "주방":["주방","컵홀더","드레싱"],
+  "생필품":["화장지","티슈","치약","세안","세제"]
+};
+function expandQuery(q){
+  const out=new Set([q]);
+  for(const k in SEARCH_SYN){
+    if(k===q||(q.length>=2&&(k.indexOf(q)>=0||q.indexOf(k)>=0))){SEARCH_SYN[k].forEach(t=>out.add(t.toLowerCase()));}
+  }
+  return Array.from(out);
+}
 function filteredDeals(){
   const q=(curQuery||"").trim().toLowerCase();
-  return DEALS.filter(d=>(curCat==="전체"||(d.cat||"기타")===curCat)&&(!q||String(d.title||"").toLowerCase().includes(q)||String(d.cat||"").toLowerCase().includes(q)));
+  if(!q)return DEALS.filter(d=>(curCat==="전체"||(d.cat||"기타")===curCat));
+  const terms=expandQuery(q);
+  return DEALS.filter(d=>{
+    if(curCat!=="전체"&&(d.cat||"기타")!==curCat)return false;
+    const hay=(String(d.title||"")+" "+String(d.cat||"")).toLowerCase();
+    return terms.some(t=>hay.indexOf(t)>=0);
+  });
 }
 function renderGrid(){
   const g=document.getElementById("grid"); if(!g) return;
