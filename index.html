@@ -73,6 +73,29 @@ header.top{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.92);bac
 .kakao b{display:block;font-size:14.5px;font-weight:900;letter-spacing:-.2px}
 .kakao span{font-size:12px;font-weight:600;opacity:.7}
 .kakao .go{font-size:13px;font-weight:900;background:#3a2f00;color:#fee500;padding:9px 12px;border-radius:999px;white-space:nowrap}
+/* pick: 공유 링크로 들어온 상품 하이라이트 */
+.pick{margin:12px 0 0;background:var(--card);border-radius:22px;padding:12px;box-shadow:0 10px 28px rgba(20,22,26,.13);border:2px solid var(--ink)}
+.pick .picktop{display:flex;gap:13px}
+.pick .pimg{width:116px;height:116px;flex:0 0 auto;border-radius:16px;overflow:hidden;background:#f1f2f6}
+.pick .pimg img{width:100%;height:100%;object-fit:cover;display:block}
+.pick .pbody{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px}
+.pick .pickbadge{align-self:flex-start;background:var(--ink);color:#fff;font-size:12.5px;font-weight:900;letter-spacing:-.2px;padding:5px 11px;border-radius:999px}
+.pick .pname{font-size:14.5px;font-weight:800;line-height:1.36;letter-spacing:-.2px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.pick .pprice{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;margin-top:auto}
+.pick .pprice .pct{font-size:20px}
+.pick .pprice .price{font-size:20px}
+.pick .pprice .orig{font-size:12px}
+.pick .cta{margin-top:11px;font-size:16.5px;padding:14px 10px;border-radius:15px}
+.pickmiss{margin:12px 0 0;background:#fff8e6;border:1px solid #ffe3a3;border-radius:18px;padding:15px 16px;font-size:13.5px;font-weight:700;color:#5f4300;line-height:1.55}
+/* search */
+.searchbox{display:flex;align-items:center;gap:9px;background:var(--card);border:1.5px solid var(--line);border-radius:15px;padding:0 14px;margin:12px 0 0;box-shadow:0 2px 10px rgba(20,22,26,.05)}
+.searchbox:focus-within{border-color:#ff5a4f}
+.searchbox .sicon{font-size:15px;opacity:.55}
+.searchbox input{flex:1;min-width:0;border:0;outline:0;background:transparent;font-family:inherit;font-size:15px;font-weight:600;color:var(--ink);padding:13px 0;letter-spacing:-.2px}
+.searchbox input::placeholder{color:var(--mute);font-weight:600}
+.searchbox button{border:0;background:var(--line);color:var(--sub);font-family:inherit;font-size:12px;font-weight:800;border-radius:999px;padding:6px 10px;cursor:pointer}
+.searchbox button[hidden]{display:none}
+.emptymsg{grid-column:1/-1;text-align:center;color:var(--mute);font-size:13.5px;font-weight:600;padding:30px 0}
 footer{margin-top:26px;font-size:11.5px;color:var(--mute);line-height:1.7;padding:0 4px}
 footer b{color:#4a5060}
 /* category tabs */
@@ -123,6 +146,8 @@ function header(){return `<header class="top"><a class="logo" href="${BASE}/"><s
 function card(d,rank){const hot=(d.discount>=50);return `<a class="card" href="${BASE}/?deal=${d.id}"><div class="thumb"><img src="${d.img}" alt="${esc(d.title)}">${rank?`<span class="rank r${rank}">${rank}위</span>`:""}${d.discount?`<span class="badge${hot?" hot":""}">${d.discount}% 할인</span>`:""}<span class="coupang-tag">쿠팡</span>${d.cat?`<span class="cat-tag">${esc(d.cat)}</span>`:""}</div><div class="body"><div class="name">${esc(d.title)}</div><div class="price-row">${d.discount?`<span class="pct">${d.discount}%</span>`:""}<span class="price">${d.priceText}</span>${d.origText?`<span class="orig">${d.origText}</span>`:""}</div><div class="views" data-vrow="${d.id}" hidden>👀 <span data-vnum>0</span>명 조회</div></div></a>`;}
 const CAT_ORDER = ["식품","생활","생활용품","뷰티","홈·가전","패션·잡화","기타"];
 let curCat = "전체";
+let curQuery = "";
+let curPick = null;
 function cats(){const has=new Set(DEALS.map(d=>d.cat||"기타"));return CAT_ORDER.filter(c=>has.has(c));}
 function footer(main){return `<footer><b>김너굴 핫딜</b> · ${main}<br>쿠팡파트너스 활동으로 수수료를 받습니다. 가격은 품절·옵션·쿠폰에 따라 달라질 수 있으니 구매 전에 꼭 확인해 주세요.<br><a href="${THREADS}" target="_blank" rel="noopener">Threads @hotdeal_9494</a> · <a href="${TISTORY}" target="_blank" rel="noopener">티스토리 핫딜</a></footer>`;}
 function toast(msg){let t=document.getElementById("toast");if(!t){t=document.createElement("div");t.id="toast";t.className="toast";document.body.appendChild(t);}t.textContent=msg;t.classList.add("show");clearTimeout(window.__toastT);window.__toastT=setTimeout(()=>t.classList.remove("show"),2200);}
@@ -152,33 +177,58 @@ function loadViews(list){
   list.forEach(d=>paintViews(d.id));
   renderBest();
   if(window.__viewsDone){return;}
-  const ids=list.map(d=>d.id);
-  let i=0;
+  const q=window.__viewQueue||(window.__viewQueue=[]);
+  const seen=window.__viewSeen||(window.__viewSeen=new Set());
+  list.forEach(d=>{if(!seen.has(d.id)&&q.indexOf(d.id)<0){q.push(d.id);seen.add(d.id);}});
+  if(window.__viewRunning)return;
+  window.__viewRunning=true;
+  let n=0;
   (function step(){
-    if(i>=ids.length){window.__viewsDone=true;renderBest();return;}
-    const id=ids[i++];
-    getViews(id).then(v=>{if(v!=null){viewState[id]=v;paintViews(id);if(i%5===0)renderBest();}});
+    const id=q.shift();
+    if(!id){window.__viewRunning=false;window.__viewsDone=true;renderBest();return;}
+    getViews(id).then(v=>{if(v!=null){viewState[id]=v;paintViews(id);if(++n%5===0)renderBest();}});
     setTimeout(step,450);
   })();
 }
-function renderList(){
+function pickCard(d){
+  return `<section class="pick" id="pickCard" aria-label="방금 고른 상품"><div class="picktop"><div class="pimg"><img src="${d.img}" alt="${esc(d.title)}"></div><div class="pbody"><span class="pickbadge">방금 고른 이거!</span><div class="pname">${esc(d.title)}</div><div class="pprice">${d.discount?`<span class="pct">${d.discount}%</span>`:""}<span class="price">${d.priceText}</span>${d.origText?`<span class="orig">${d.origText}</span>`:""}</div></div></div><a class="cta" href="${esc(d.coupang)}" target="_blank" rel="sponsored nofollow noopener">쿠팡에서 구매하기 →</a></section>`;
+}
+function filteredDeals(){
+  const q=(curQuery||"").trim().toLowerCase();
+  return DEALS.filter(d=>(curCat==="전체"||(d.cat||"기타")===curCat)&&(!q||String(d.title||"").toLowerCase().includes(q)));
+}
+function renderGrid(){
+  const g=document.getElementById("grid"); if(!g) return;
+  const list=filteredDeals();
+  g.innerHTML=list.length?list.map(d=>card(d)).join(""):`<div class="emptymsg">검색 결과가 없어요. 다른 검색어로 찾아보세요!</div>`;
+  const c=document.getElementById("listCount"); if(c)c.textContent=list.length+"개";
+  loadViews(list);
+}
+function renderList(pickId, missing){
+  if(pickId!==undefined) curPick = pickId || null;
+  const pick = curPick ? DEALS.find(x=>x.id===curPick) : null;
   document.title = "김너굴 핫딜 — 오늘의 핫딜 모음";
   const maxdisc = Math.max(0, ...DEALS.map(d=>d.discount||0));
-  const list = curCat==="전체" ? DEALS : DEALS.filter(d=>(d.cat||"기타")===curCat);
   document.getElementById("app").innerHTML = `
   ${header()}
-  <section class="hero"><span class="kicker">오늘의 핫딜 · 매일 업데이트</span><h1>오늘 뭐 살까?<br><em>여기 다 있어요.</em></h1><p>매일 아침, 최저가만 골라 담아요. 눈에 띄는 특가만 한곳에 모았어요.</p><div class="chips"><span>오늘 ${DEALS.length}개 딜</span>${maxdisc?`<span>최대 ${maxdisc}% 할인</span>`:""}<span>쿠팡 파트너스</span></div></section>
+  ${pick?"":`<section class="hero"><span class="kicker">오늘의 핫딜 · 매일 업데이트</span><h1>오늘 뭐 살까?<br><em>여기 다 있어요.</em></h1><p>매일 아침, 최저가만 골라 담아요. 눈에 띄는 특가만 한곳에 모았어요.</p><div class="chips"><span>오늘 ${DEALS.length}개 딜</span>${maxdisc?`<span>최대 ${maxdisc}% 할인</span>`:""}<span>쿠팡 파트너스</span></div></section>`}
   <div class="notice">쿠팡파트너스 활동으로 수수료를 받습니다 · 표시 가격은 카드 할인·쿠폰 적용 기준가이며, 실제 가격은 변동될 수 있어요.</div>
+  ${pick?pickCard(pick):(missing?`<div class="pickmiss">앗, 방금 고르신 상품이 오늘 목록에서 내려갔어요.<br>아래 오늘의 핫딜에서 다른 특가를 둘러보세요!</div>`:"")}
+  <div class="searchbox"><span class="sicon">🔍</span><input id="searchInput" type="search" placeholder="오늘 핫딜 검색 (예: 생수, 치약)" value="${esc(curQuery)}" autocomplete="off"><button id="searchClear"${curQuery?"":" hidden"}>지우기</button></div>
   <div id="bestSec"></div>
-  <div class="section-head"><h2>오늘의 핫딜 🔥</h2><span>${list.length}개</span></div>
+  <div class="section-head"><h2>오늘의 핫딜 🔥</h2><span id="listCount"></span></div>
   <div class="cats">${["전체",...cats()].map(c=>`<button class="cat${c===curCat?" on":""}" data-cat="${esc(c)}">${esc(c)}</button>`).join("")}</div>
-  <main class="grid">${list.map(d=>card(d)).join("")}</main>
+  <main class="grid" id="grid"></main>
   ${kakaoBox()}
   <div class="share-row"><button class="share-btn" id="shareSiteBtn">📤 이 사이트 링크 공유하기</button></div>
   ${footer("매일 아침 쿠팡 핫딜을 골라 소개해요.")}`;
   document.querySelectorAll(".cat").forEach(b=>b.addEventListener("click",()=>{curCat=b.dataset.cat;renderList();}));
+  const si=document.getElementById("searchInput");
+  const sc=document.getElementById("searchClear");
+  si.addEventListener("input",()=>{curQuery=si.value;sc.hidden=!curQuery;renderGrid();});
+  sc.addEventListener("click",()=>{curQuery="";si.value="";sc.hidden=true;renderGrid();si.focus();});
   document.getElementById("shareSiteBtn").addEventListener("click",shareSite);
-  loadViews(list);
+  renderGrid();
 }
 function renderDetail(d){
   document.title = `${d.title} — ${d.priceText}${d.discount?` (${d.discount}% 할인)`:""}`.slice(0,80);
@@ -222,11 +272,16 @@ function trackVisit(){
 }
 function route(){
   trackVisit();
+  const params = new URLSearchParams(location.search);
   const m = location.pathname.match(/\/r\/([a-z0-9]+)\/?$/i);
-  const q = new URLSearchParams(location.search).get("deal");
-  const id = m ? m[1] : q;
+  const id = m ? m[1] : params.get("deal");
   if(id){const d=DEALS.find(x=>x.id===id); if(d){renderDetail(d);window.scrollTo(0,0);return;} }
-  renderList();
+  const pickId = params.get("pick");
+  if(pickId && !m){
+    if(DEALS.find(x=>x.id===pickId)){renderList(pickId);window.scrollTo(0,0);return;}
+    renderList(null,true);window.scrollTo(0,0);return;
+  }
+  renderList(null);
 }
 route();
 </script>
