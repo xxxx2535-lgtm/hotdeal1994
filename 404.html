@@ -195,7 +195,7 @@ function pickCard(d){
 }
 function filteredDeals(){
   const q=(curQuery||"").trim().toLowerCase();
-  return DEALS.filter(d=>(curCat==="전체"||(d.cat||"기타")===curCat)&&(!q||String(d.title||"").toLowerCase().includes(q)));
+  return DEALS.filter(d=>(curCat==="전체"||(d.cat||"기타")===curCat)&&(!q||String(d.title||"").toLowerCase().includes(q)||String(d.cat||"").toLowerCase().includes(q)));
 }
 function renderGrid(){
   const g=document.getElementById("grid"); if(!g) return;
