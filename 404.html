@@ -191,7 +191,7 @@ function loadViews(list){
   })();
 }
 function pickCard(d){
-  return `<section class="pick" id="pickCard" aria-label="방금 고른 상품"><div class="picktop"><div class="pimg"><img src="${d.img}" alt="${esc(d.title)}"></div><div class="pbody"><span class="pickbadge">방금 고른 이거!</span><div class="pname">${esc(d.title)}</div><div class="pprice">${d.discount?`<span class="pct">${d.discount}%</span>`:""}<span class="price">${d.priceText}</span>${d.origText?`<span class="orig">${d.origText}</span>`:""}</div></div></div><a class="cta" href="${esc(d.coupang)}" target="_blank" rel="sponsored nofollow noopener">쿠팡에서 구매하기 →</a></section>`;
+  return `<section class="pick" id="pickCard" aria-label="방금 고른 상품"><div class="picktop"><div class="pimg"><img src="${d.img}" alt="${esc(d.title)}"></div><div class="pbody"><span class="pickbadge">방금 고른 이거!</span><div class="pname">${esc(d.title)}</div><div class="pprice">${d.discount?`<span class="pct">${d.discount}%</span>`:""}<span class="price">${d.priceText}</span>${d.origText&&d.origText!==d.priceText?`<span class="orig">${d.origText}</span>`:""}</div></div></div><a class="cta" href="${esc(d.coupang)}" target="_blank" rel="sponsored nofollow noopener">쿠팡에서 구매하기 →</a></section>`;
 }
 function filteredDeals(){
   const q=(curQuery||"").trim().toLowerCase();
